@@ -7,6 +7,7 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { required } from "@/lib/env";
 
 let client: S3Client | undefined;
 
@@ -14,12 +15,12 @@ let client: S3Client | undefined;
 // from compose.yaml; in production, a hosted one, like Cloudflare R2.
 function s3() {
   client ??= new S3Client({
-    endpoint: setting("S3_ENDPOINT"),
-    region: setting("S3_REGION"),
+    endpoint: required("S3_ENDPOINT"),
+    region: required("S3_REGION"),
     forcePathStyle: true,
     credentials: {
-      accessKeyId: setting("S3_ACCESS_KEY_ID"),
-      secretAccessKey: setting("S3_SECRET_ACCESS_KEY"),
+      accessKeyId: required("S3_ACCESS_KEY_ID"),
+      secretAccessKey: required("S3_SECRET_ACCESS_KEY"),
     },
     // By default the SDK puts the checksum of an empty body into every
     // upload link, and a real file never matches it. Leave it out.
@@ -29,21 +30,13 @@ function s3() {
   return client;
 }
 
-function setting(name: string) {
-  const value = process.env[name];
-  if (!value) {
-    throw new Error(`${name} is missing. See .env.example.`);
-  }
-  return value;
-}
-
 // A signed delivery note for one upload: this key, this type, this size,
 // valid for ten minutes. The browser sends the file straight to storage.
 export function uploadUrl(key: string, contentType: string, size: number) {
   return getSignedUrl(
     s3(),
     new PutObjectCommand({
-      Bucket: setting("S3_BUCKET"),
+      Bucket: required("S3_BUCKET"),
       Key: key,
       ContentType: contentType,
       ContentLength: size,
@@ -61,7 +54,7 @@ export function downloadUrl(key: string, fileName: string) {
   return getSignedUrl(
     s3(),
     new GetObjectCommand({
-      Bucket: setting("S3_BUCKET"),
+      Bucket: required("S3_BUCKET"),
       Key: key,
       ResponseContentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}`,
     }),
@@ -75,7 +68,7 @@ export async function storedFile(
 ): Promise<{ size: number; contentType: string | undefined } | null> {
   try {
     const head = await s3().send(
-      new HeadObjectCommand({ Bucket: setting("S3_BUCKET"), Key: key }),
+      new HeadObjectCommand({ Bucket: required("S3_BUCKET"), Key: key }),
     );
     return { size: head.ContentLength ?? 0, contentType: head.ContentType };
   } catch (error) {
@@ -89,6 +82,6 @@ export async function storedFile(
 // Removes a stored file.
 export async function deleteFile(key: string) {
   await s3().send(
-    new DeleteObjectCommand({ Bucket: setting("S3_BUCKET"), Key: key }),
+    new DeleteObjectCommand({ Bucket: required("S3_BUCKET"), Key: key }),
   );
 }
