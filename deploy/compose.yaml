@@ -53,6 +53,8 @@ services:
   # In front of the app, and the only service with a port on this computer.
   caddy:
     image: caddy:2
+    # On this computer only. On a server with a domain: "80:80" and
+    # "443:443", so Caddy can get its HTTPS certificate and serve it.
     ports:
       - "127.0.0.1:8080:80"
     volumes:
