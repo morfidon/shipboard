@@ -1,4 +1,4 @@
-// Applies the migrations in drizzle/ to DATABASE_URL, with the same function
+// Applies the migrations in drizzle/ to our database, with the same function
 // our tests use. Unlike drizzle-kit migrate, it prints the database's error.
 import { readFileSync } from "node:fs";
 import nextEnv from "@next/env";
@@ -9,11 +9,18 @@ import { migrate } from "drizzle-orm/node-postgres/migrator";
 // The same settings the app reads: .env.local, then .env. A value that is
 // already set wins, like the job's DATABASE_URL on GitHub.
 nextEnv.loadEnvConfig(process.cwd());
-if (!process.env.DATABASE_URL) {
+
+// A hosted database can give two addresses. DATABASE_URL goes through a
+// pooler, which shares a few connections between many requests: good for
+// the app. A migration wants one connection of its own, straight to the
+// database. Neon calls that one DATABASE_URL_UNPOOLED. We use it when it's
+// set; on our computer and in CI, there is only DATABASE_URL.
+const address = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
+if (!address) {
   throw new Error("DATABASE_URL is not set. Add it to .env.");
 }
 
-const db = drizzle(process.env.DATABASE_URL);
+const db = drizzle(address);
 await migrate(db, { migrationsFolder: "drizzle" });
 
 // Drizzle runs a migration only if it's newer than the last one this
