@@ -1,0 +1,6 @@
+# Caddy listens on port 80 in its container (8080 on this computer) and
+# passes every request on to our app. On a server with a domain, write the
+# domain instead of :80, and Caddy turns HTTPS on by itself.
+:80 {
+	reverse_proxy app:3000
+}

@@ -9,3 +9,5 @@ node_modules
 # Our settings and secrets. next build copies .env next to the server, so
 # it would end up inside the image.
 .env*
+# Everything that runs the app in production, its secrets and backups too.
+deploy
