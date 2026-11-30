@@ -18,7 +18,8 @@
     "db:migrate": "node db/migrate.ts",
     "db:seed": "node --env-file=.env db/seed.ts",
     "stripe:setup": "node --env-file-if-exists=.env.local scripts/stripe-setup.ts",
-    "storage:setup": "node --env-file-if-exists=.env scripts/storage-setup.ts"
+    "storage:setup": "node --env-file-if-exists=.env scripts/storage-setup.ts",
+    "smoke": "node scripts/smoke.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1169.0",
