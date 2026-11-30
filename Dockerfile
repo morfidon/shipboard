@@ -1,25 +1,34 @@
-# The recipe for Shipboard's image. Docker runs it from top to bottom, and
-# every step adds a layer.
-FROM node:26-alpine
+# The recipe for Shipboard's image, in stages. Each FROM starts a fresh
+# stage, and only the last stage becomes our image. The ones before it are
+# a workshop: they build, and we take only the result.
+
+# Node 26 on Alpine, with the version of pnpm package.json asks for.
+FROM node:26-alpine AS base
+RUN npm install -g pnpm@12.16.1
 WORKDIR /app
 
-# The Node image has no pnpm, so we install the version package.json asks for.
-RUN npm install -g pnpm@12.16.1
-
-# The packages first. Docker reuses this layer until one of these files
-# changes, so most builds skip the install.
+# Stage 1: the packages. Docker reuses it until one of these files changes.
+FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
-# Then our code, and the build. The build writes the app's address into
-# the sitemap and the social previews, so it needs it now:
+# Stage 2: the build. The build writes the app's address into the sitemap
+# and the social previews, so it needs it now:
 #   docker build --build-arg BETTER_AUTH_URL=http://localhost:3000 ...
+FROM base AS builder
+COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ARG BETTER_AUTH_URL
 RUN pnpm build
 
-# The standalone folder leaves out the files the browser downloads.
-RUN cp -r .next/static .next/standalone/.next/static
+# Stage 3: what runs. A fresh Node image, without pnpm, our packages or our
+# source: only the standalone folder and the files for the browser.
+FROM node:26-alpine AS runner
+WORKDIR /app
+COPY --from=builder --chown=node:node /app/.next/standalone ./
+COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 
+# The server runs as node, a user the Node image brings, not as root.
+USER node
 EXPOSE 3000
-CMD ["node", ".next/standalone/server.js"]
+CMD ["node", "server.js"]
