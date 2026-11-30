@@ -48,6 +48,18 @@ const rules = z.object({
   STRIPE_WEBHOOK_SECRET: requiredInProduction(
     z.string().startsWith("whsec_", "should start with whsec_"),
   ),
+  // Email through Resend: its API key, and the address our emails come from.
+  RESEND_API_KEY: requiredInProduction(
+    z.string().startsWith("re_", "should start with re_"),
+  ),
+  EMAIL_FROM: requiredInProduction(
+    z
+      .string()
+      .includes(
+        "@",
+        "should be an address, like Shipboard <onboarding@resend.dev>",
+      ),
+  ),
   // File storage that speaks S3.
   S3_ENDPOINT: requiredInProduction(webAddress),
   S3_REGION: requiredInProduction(z.string()),

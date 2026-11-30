@@ -5,6 +5,7 @@ import { organization } from "better-auth/plugins";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
+import { sendEmail } from "@/lib/email";
 import { ac, roles } from "@/lib/permissions";
 import { siteUrl } from "@/lib/site";
 
@@ -33,9 +34,14 @@ export const auth = betterAuth({
     sendOnSignIn: true,
     // The link in the email also signs them in.
     autoSignInAfterVerification: true,
+    // If sending fails, Better Auth logs why, and the person can sign in
+    // again for a fresh link.
     sendVerificationEmail: async ({ user, url }) => {
-      // For now, the terminal is our inbox.
-      console.log(`Verify ${user.email}: ${url}`);
+      await sendEmail({
+        to: user.email,
+        subject: "Confirm your email for Shipboard",
+        text: `Open this link to finish signing up: ${url}`,
+      });
     },
   },
   databaseHooks: {
@@ -55,11 +61,11 @@ export const auth = betterAuth({
       ac,
       roles,
       sendInvitationEmail: async ({ id, email, organization, inviter }) => {
-        // For now, the terminal is our inbox here too.
-        console.log(
-          `Invite ${email} to ${organization.name} (from ${inviter.user.name}): ` +
-            `${siteUrl}/invitations/${id}`,
-        );
+        await sendEmail({
+          to: email,
+          subject: `${inviter.user.name} invited you to ${organization.name}`,
+          text: `Open this link to join the team on Shipboard: ${siteUrl}/invitations/${id}`,
+        });
       },
     }),
     // In a Server Action, the cookies Better Auth sets go to the browser.
