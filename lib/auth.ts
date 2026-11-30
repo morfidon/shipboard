@@ -6,9 +6,11 @@ import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { ac, roles } from "@/lib/permissions";
+import { siteUrl } from "@/lib/site";
 
 // Everything about signing in: where Better Auth keeps users and sessions,
-// and how people prove who they are.
+// and how people prove who they are. Better Auth reads BETTER_AUTH_SECRET
+// and BETTER_AUTH_URL by itself; lib/env.ts checks them with the others.
 export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg", schema }),
   // Better Auth's own web addresses for these three are closed. Our actions
@@ -54,7 +56,7 @@ export const auth = betterAuth({
         // For now, the terminal is our inbox here too.
         console.log(
           `Invite ${email} to ${organization.name} (from ${inviter.user.name}): ` +
-            `${process.env.BETTER_AUTH_URL}/invitations/${id}`,
+            `${siteUrl}/invitations/${id}`,
         );
       },
     }),

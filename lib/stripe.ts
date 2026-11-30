@@ -1,34 +1,26 @@
 import "server-only";
 import Stripe from "stripe";
+import { required } from "@/lib/env";
 import { PORTAL_CONFIGURATION_TAG, PRO_PRICE_LOOKUP_KEY } from "@/lib/plans";
 
 let client: Stripe | undefined;
 
-// The Stripe client, made on first use. Without a key, only the payment
-// buttons fail; the rest of the app keeps working.
+// The Stripe client, made on first use. In development, a missing key only
+// breaks the payment buttons. Production checks it when the server starts.
 export function stripe() {
-  const key = process.env.STRIPE_SECRET_KEY;
-  if (!key) {
-    throw new Error(
-      "STRIPE_SECRET_KEY is missing. Put your sandbox's secret key in .env.local.",
-    );
-  }
   // A slow Stripe must not hold our locks for long: each request gets 5
   // seconds at most, and one more try.
-  client ??= new Stripe(key, { timeout: 5_000, maxNetworkRetries: 1 });
+  client ??= new Stripe(required("STRIPE_SECRET_KEY"), {
+    timeout: 5_000,
+    maxNetworkRetries: 1,
+  });
   return client;
 }
 
 // The secret Stripe signs our webhook events with. stripe listen prints one
 // for local work; a deployed endpoint has its own.
 export function webhookSecret() {
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!secret) {
-    throw new Error(
-      "STRIPE_WEBHOOK_SECRET is missing. Put your endpoint's secret in .env.local.",
-    );
-  }
-  return secret;
+  return required("STRIPE_WEBHOOK_SECRET");
 }
 
 // The Pro price, found by its lookup key, so no price id lives in our code.
