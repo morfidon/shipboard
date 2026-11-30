@@ -21,8 +21,16 @@ COPY . .
 ARG BETTER_AUTH_URL
 RUN pnpm build
 
-# Stage 3: what runs. A fresh Node image, without pnpm, our packages or our
-# source: only the standalone folder and the files for the browser.
+# Stage 3: our migrations, for deploy/compose.yaml to run before the app
+# starts: every package from deps, and the db and drizzle folders.
+FROM deps AS migrate
+COPY db ./db
+COPY drizzle ./drizzle
+CMD ["node", "db/migrate.ts"]
+
+# Stage 4: what runs. A fresh Node image, without pnpm, our packages or our
+# source: only the standalone folder and the files for the browser. It's the
+# last stage, so a plain docker build makes this image.
 FROM node:26-alpine AS runner
 WORKDIR /app
 COPY --from=builder --chown=node:node /app/.next/standalone ./

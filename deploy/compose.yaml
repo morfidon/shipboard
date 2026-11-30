@@ -1,0 +1,96 @@
+# Shipboard in production, on one machine: the database, our migrations,
+# the app, Caddy in front of it, and a daily backup. From this folder:
+#   docker compose up -d --build
+# Docker Compose reads our settings from .env, next to this file.
+name: shipboard-production
+
+services:
+  # Our data. It has no ports: only the services in this file reach it.
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: shipboard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Add POSTGRES_PASSWORD to deploy/.env}
+      POSTGRES_DB: shipboard
+    volumes:
+      - pgdata:/var/lib/postgresql
+    # Asked over the network (-h), so it says yes only when the real server
+    # is up, not the short setup server of the very first start.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U shipboard -d shipboard"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  # Our migrations. It runs every time the stack starts, then stops.
+  migrate:
+    build:
+      context: ..
+      target: migrate
+    environment:
+      DATABASE_URL: postgres://shipboard:${POSTGRES_PASSWORD}@db:5432/shipboard
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # The app, built from our Dockerfile. It starts only after the
+  # migrations worked.
+  app:
+    build:
+      context: ..
+      args:
+        BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Add BETTER_AUTH_URL to deploy/.env}
+    env_file: .env
+    environment:
+      # Inside Compose, every service is reachable by its name: db.
+      DATABASE_URL: postgres://shipboard:${POSTGRES_PASSWORD}@db:5432/shipboard
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # In front of the app, and the only service with a port on this computer.
+  caddy:
+    image: caddy:2
+    # On this computer only. On a server with a domain: "80:80" and
+    # "443:443", so Caddy can get its HTTPS certificate and serve it.
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Where Caddy keeps its HTTPS certificates, once it has a domain.
+      - caddy_data:/data
+    depends_on:
+      - app
+    restart: unless-stopped
+
+  # A copy of the whole database when the stack starts, then once a day,
+  # into deploy/backups. Copies older than a week are deleted.
+  backup:
+    image: postgres:18
+    environment:
+      PGHOST: db
+      PGUSER: shipboard
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: shipboard
+    volumes:
+      - ./backups:/backups
+    # $$ reaches the shell as one $. A single $ would be read by Compose.
+    command:
+      - sh
+      - -c
+      - |
+        while true; do
+          pg_dump --format=custom --file=/backups/shipboard-$$(date +%F-%H%M).dump
+          find /backups -name 'shipboard-*.dump' -mtime +7 -delete
+          sleep 1d
+        done
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  caddy_data:
