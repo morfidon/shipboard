@@ -61,6 +61,13 @@ const values = Object.fromEntries(
   Object.entries(process.env).filter(([, value]) => value !== ""),
 );
 
+// On Vercel, every branch gets a preview with an address of its own, and
+// Vercel hands it to the build and to the server. So a preview uses that
+// address, unless we set one ourselves.
+if (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_BRANCH_URL) {
+  values.BETTER_AUTH_URL ??= `https://${process.env.VERCEL_BRANCH_URL}`;
+}
+
 const result = rules.safeParse(values);
 if (!result.success) {
   // Every problem at once, each with the setting's name. Never its value:

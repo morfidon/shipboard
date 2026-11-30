@@ -10,8 +10,10 @@ import { siteUrl } from "@/lib/site";
 
 // Everything about signing in: where Better Auth keeps users and sessions,
 // and how people prove who they are. Better Auth reads BETTER_AUTH_SECRET
-// and BETTER_AUTH_URL by itself; lib/env.ts checks them with the others.
+// by itself; lib/env.ts checks it with the others.
 export const auth = betterAuth({
+  // The app's address, from lib/env.ts: on a preview, the preview's own.
+  baseURL: siteUrl,
   database: drizzleAdapter(db, { provider: "pg", schema }),
   // Better Auth's own web addresses for these three are closed. Our actions
   // call Better Auth directly, with our limits, so they are the only doors.
