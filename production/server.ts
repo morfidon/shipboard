@@ -38,6 +38,9 @@ export async function startServer() {
         // Production refuses Better Auth's built-in secret. This one lives
         // only as long as the test run.
         BETTER_AUTH_SECRET: secret,
+        // Production needs an email key too. These tests send no email.
+        RESEND_API_KEY: "re_made_up_for_tests",
+        EMAIL_FROM: "Shipboard <onboarding@resend.dev>",
       },
     },
   );

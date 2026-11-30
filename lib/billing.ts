@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import type Stripe from "stripe";
 import { db } from "@/db";
 import { member, organization, stripeEvent, user } from "@/db/schema";
+import { sendEmail } from "@/lib/email";
 import { PRO_PRODUCT_ID } from "@/lib/plans";
 import { stripe } from "@/lib/stripe";
 
@@ -107,11 +108,15 @@ export async function handleStripeEvent(event: Stripe.Event) {
   // The email goes out only after the change is saved, and only when the
   // team really is on Pro now.
   if (event.type === "customer.subscription.created" && result.plan === "pro") {
-    await sendWelcomeEmail(result.teamId);
+    // A failed email doesn't fail the event: the plan is saved, and Stripe's
+    // retry would only find "Already handled".
+    await sendWelcomeEmail(result.teamId).catch((error) =>
+      console.error(error),
+    );
   }
 }
 
-// For now, emails go to the terminal.
+// The thank-you for Pro, to every owner of the team.
 async function sendWelcomeEmail(organizationId: string) {
   const owners = await db
     .select({ email: user.email, team: organization.name })
@@ -122,8 +127,10 @@ async function sendWelcomeEmail(organizationId: string) {
       and(eq(member.organizationId, organizationId), eq(member.role, "owner")),
     );
   for (const owner of owners) {
-    console.log(
-      `Email to ${owner.email}: ${owner.team} is on Pro now. Thank you!`,
-    );
+    await sendEmail({
+      to: owner.email,
+      subject: `${owner.team} is on Pro now`,
+      text: "Thank you! Every issue in your team can have file attachments now.",
+    });
   }
 }

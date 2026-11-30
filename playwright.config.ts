@@ -46,7 +46,7 @@ export default defineConfig({
   /* One production server per worker. pnpm test:e2e builds the app first:
      NODE_OPTIONS below would load the fake into the build's tools too. */
   webServer: allServers().map((server) => ({
-    // Each server's terminal goes to a file: for now, that's the inbox.
+    // Each server's terminal goes to a file: that's the tests' inbox.
     command: `pnpm start --port ${server.port} > playwright/.servers/${server.port}.log`,
     url: server.url,
     // A server we didn't start may be an old build, or use another database.
@@ -54,8 +54,13 @@ export default defineConfig({
     env: {
       DATABASE_URL: server.databaseUrl,
       BETTER_AUTH_URL: server.url,
-      // Node loads our fake Stripe before the app.
-      NODE_OPTIONS: "--import ./e2e/fake-stripe.ts",
+      // Production needs an email key. This one is made up, and the fake
+      // Resend answers it: every email lands in the server's terminal.
+      RESEND_API_KEY: "re_made_up_for_tests",
+      EMAIL_FROM: "Shipboard <onboarding@resend.dev>",
+      // Node loads our fake Stripe and our fake Resend before the app.
+      NODE_OPTIONS:
+        "--import ./e2e/fake-stripe.ts --import ./e2e/fake-resend.ts",
     },
   })),
 });
