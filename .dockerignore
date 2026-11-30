@@ -1,0 +1,11 @@
+# COPY . . in our Dockerfile copies this folder. These stay out:
+
+# Packages installed for this computer. The image installs its own, for Linux.
+node_modules
+# An old build. The image makes its own.
+.next
+# Git's history.
+.git
+# Our settings and secrets. next build copies .env next to the server, so
+# it would end up inside the image.
+.env*
