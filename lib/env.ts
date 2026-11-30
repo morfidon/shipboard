@@ -60,6 +60,9 @@ const rules = z.object({
         "should be an address, like Shipboard <onboarding@resend.dev>",
       ),
   ),
+  // Set by Vercel on every deployment from Git: the commit it was built
+  // from. Anywhere else there is none.
+  VERCEL_GIT_COMMIT_SHA: z.string().optional(),
   // File storage that speaks S3.
   S3_ENDPOINT: requiredInProduction(webAddress),
   S3_REGION: requiredInProduction(z.string()),

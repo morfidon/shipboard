@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
+import { release } from "@/lib/site";
 
 export default function MarketingLayout({
   children,
@@ -19,6 +20,7 @@ export default function MarketingLayout({
       <main className="flex flex-1 flex-col">{children}</main>
       <footer className="border-t px-8 py-4 text-sm text-muted-foreground">
         Shipboard, the project tracker for small teams.
+        {release && <> Version {release}.</>}
       </footer>
     </div>
   );
