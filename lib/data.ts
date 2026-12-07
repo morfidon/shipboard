@@ -70,10 +70,13 @@ export const PAGE_SIZE = 10;
 // what belongs to their team.
 
 // The one exception, for our health check: anyone may call it, because it
-// reads no data. It asks the database the smallest question there is, and
+// reads no data of any team. It asks the database for the newest migration
+// it ran: drizzle keeps the time of each one in a table of its own. And it
 // throws if no answer comes within the time limit. A database that hangs
 // must not hang the caller too.
-export async function checkDatabase(timeLimitMs: number) {
+export async function newestMigrationInDatabase(
+  timeLimitMs: number,
+): Promise<number> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const tooLate = new Promise<never>((_, reject) => {
     timer = setTimeout(
@@ -82,7 +85,14 @@ export async function checkDatabase(timeLimitMs: number) {
     );
   });
   try {
-    await Promise.race([db.execute(sql`select 1`), tooLate]);
+    const { rows } = await Promise.race([
+      db.execute<{ newest: string | null }>(
+        sql`select max(created_at) as newest from drizzle.__drizzle_migrations`,
+      ),
+      tooLate,
+    ]);
+    // The time comes back as text. No row means no migration ran yet.
+    return Number(rows[0].newest ?? 0);
   } finally {
     clearTimeout(timer);
   }
