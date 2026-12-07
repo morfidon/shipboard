@@ -43,6 +43,8 @@ services:
         BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Add BETTER_AUTH_URL to deploy/.env}
         # Our Content Security Policy lets pages connect to it (next.config.ts).
         S3_ENDPOINT: ${S3_ENDPOINT:?Add S3_ENDPOINT to deploy/.env}
+        # Where errors and traces go. Empty: the app reports nothing.
+        NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
     env_file: .env
     environment:
       # Inside Compose, every service is reachable by its name: db.
