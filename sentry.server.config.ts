@@ -10,5 +10,17 @@ if (process.env.NODE_ENV === "production") {
     // Takes the browser's events at our own address, and passes on only
     // the ones for our DSN.
     integrations: [Sentry.serveTunnelIntegration()],
+    // By default, Sentry also collects the IP address of every visitor,
+    // their cookies, the bodies of requests and answers, the query of each
+    // address, the data of database queries, and the local variables of the
+    // function that failed. We keep only what we need to find a bug.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      databaseQueryData: false,
+      stackFrameVariables: false,
+    },
   });
 }

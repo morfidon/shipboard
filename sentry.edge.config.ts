@@ -8,5 +8,14 @@ if (process.env.NODE_ENV === "production") {
     dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
     tracesSampleRate: 1,
     integrations: [Sentry.serveTunnelIntegration()],
+    // The same as on our server, without local variables: only Node.js can
+    // read them.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      databaseQueryData: false,
+    },
   });
 }
