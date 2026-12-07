@@ -28,6 +28,9 @@ export default defineConfig({
   globalSetup: "./e2e/global-setup.ts",
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
+    /* Tests with Playwright's own test(), like our @smoke tests, start at the
+       first test server. Ours (./e2e/test.ts) pick their worker's server. */
+    baseURL: allServers()[0].url,
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: "on-first-retry",
   },

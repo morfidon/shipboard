@@ -11,7 +11,7 @@ import {
 } from "../tests/factories";
 
 const PORT = 3100;
-const base = `http://localhost:${PORT}`;
+export const base = `http://localhost:${PORT}`;
 let server: ChildProcess | undefined;
 
 // Starts the production build (`next build` ran first) against the test
@@ -22,6 +22,12 @@ const secret = randomBytes(32).toString("hex");
 process.env.BETTER_AUTH_SECRET = secret;
 
 export async function startServer() {
+  await startServerWith({});
+}
+
+// The same server, with some settings changed: for example, a database
+// address where no database answers.
+export async function startServerWith(settings: Record<string, string>) {
   // Port 3100 must be free. Another server there would answer our requests,
   // with another database.
   if (await answers()) {
@@ -41,6 +47,7 @@ export async function startServer() {
         // Production needs an email key too. These tests send no email.
         RESEND_API_KEY: "re_made_up_for_tests",
         EMAIL_FROM: "Shipboard <onboarding@resend.dev>",
+        ...settings,
       },
     },
   );

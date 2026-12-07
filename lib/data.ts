@@ -68,6 +68,25 @@ export const PAGE_SIZE = 10;
 // and sends anyone without one to the sign-in page. Then it reads only
 // what belongs to their team.
 
+// The one exception, for our health check: anyone may call it, because it
+// reads no data. It asks the database the smallest question there is, and
+// throws if no answer comes within the time limit. A database that hangs
+// must not hang the caller too.
+export async function checkDatabase(timeLimitMs: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLate = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`No answer within ${timeLimitMs} ms`)),
+      timeLimitMs,
+    );
+  });
+  try {
+    await Promise.race([db.execute(sql`select 1`), tooLate]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // The ids of one organization's projects, as a subquery.
 function projectsOf(organizationId: string) {
   return db
