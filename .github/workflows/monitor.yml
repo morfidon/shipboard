@@ -7,9 +7,10 @@ on:
   # database, and the start of an hour is the busiest time on GitHub.
   schedule:
     - cron: "17 * * * *"
-  # Right after a deployment: Vercel sends GitHub this event when one is done.
-  repository_dispatch:
-    types: [vercel.deployment.success]
+  # Right after a deployment. Vercel writes a status on every commit it
+  # deploys, "Deployment has completed", and GitHub starts this workflow for
+  # every status. The job below keeps only the one we want.
+  status:
   # By hand, from the Actions tab or with gh workflow run.
   workflow_dispatch:
     inputs:
@@ -26,20 +27,23 @@ permissions:
   # The alert is an issue.
   issues: write
 
-# One check at a time. A new one waits for the one that's running.
-concurrency:
-  group: monitor
-  cancel-in-progress: false
-
 # Our live app. Change it to your own Vercel address.
 env:
   SITE: ${{ inputs.address || 'https://shipboard-ndjh.vercel.app' }}
 
 jobs:
   check:
-    # Vercel sends its event for every preview too. Previews are behind
-    # Vercel's login, so we watch production only.
-    if: github.event_name != 'repository_dispatch' || github.event.client_payload.environment == 'production'
+    # From all the statuses, only Vercel saying "done" on a commit of main:
+    # a production deployment. Previews are behind Vercel's login.
+    if: >-
+      github.event_name != 'status' ||
+      (github.event.context == 'Vercel' && github.event.state == 'success' &&
+      contains(github.event.branches.*.name, 'main'))
+    # One check at a time, so two failing checks open one issue, not two.
+    # Here on the job, so the skipped runs of other statuses don't count.
+    concurrency:
+      group: monitor
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
