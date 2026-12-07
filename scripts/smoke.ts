@@ -4,8 +4,8 @@
 //   pnpm smoke https://shipboard-ndjh.vercel.app
 //   pnpm smoke http://localhost:8080
 //
-// It never signs in, so it never reaches the database. A sign-in is still a
-// check of its own.
+// It never signs in. None of the pages it asks for touch the database, so
+// the last check asks /api/health, which does.
 import { argv, exit } from "node:process";
 
 const site = argv[2]?.replace(/\/+$/, "");
@@ -107,6 +107,18 @@ if (robots) {
     robots.response.status === 200 && sitemap === `${site}/sitemap.xml`,
     "/robots.txt",
     `sitemap at ${sitemap}`,
+  );
+}
+
+// The pages above come from the build or from our proxy. This one asks the
+// database, so it fails when the database is stopped or doesn't answer.
+const health = await get("/api/health");
+if (health) {
+  const database = health.body.match(/"database":"(\w+)"/)?.[1] ?? "unknown";
+  check(
+    health.response.status === 200 && database === "up",
+    "/api/health",
+    `${health.response.status}, database ${database}`,
   );
 }
 
