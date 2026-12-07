@@ -1,9 +1,10 @@
-import { readMigrationFiles } from "drizzle-orm/migrator";
+import journal from "@/drizzle/meta/_journal.json";
 
-// The newest migration of our code. drizzle's own migrate() reads the same
-// list, from the same folder: every SQL file in drizzle, with the time
-// drizzle-kit made it. The database keeps that time for each one it ran.
+// The newest migration of our code: the last entry in drizzle's list of our
+// migrations, with the time drizzle-kit made it. The database keeps that
+// time for each one it ran. An import, not a file read: the build packs the
+// list into our code. A deployed app runs only what the build packed, and
+// neither Vercel nor our Docker image has a drizzle folder next to it.
 export function newestMigrationInCode(): number {
-  const migrations = readMigrationFiles({ migrationsFolder: "drizzle" });
-  return migrations[migrations.length - 1].folderMillis;
+  return journal.entries[journal.entries.length - 1].when;
 }
