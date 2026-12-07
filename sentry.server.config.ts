@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
+import { beforeBreadcrumb, beforeSend } from "./lib/sentry-filters";
 
 // Sentry on our server: errors, and a trace of every request. Only a
 // production build reports. next dev never does, even with a DSN.
@@ -17,10 +18,19 @@ if (process.env.NODE_ENV === "production") {
     dataCollection: {
       userInfo: false,
       cookies: false,
+      // Header names stay. The values of the ones that can say who or where
+      // a visitor is, like x-vercel-ip-city, don't (the Sentry docs list).
+      httpHeaders: {
+        request: { deny: ["forwarded", "-ip", "remote-", "via", "-user"] },
+      },
       httpBodies: [],
       urlQueryParams: false,
       databaseQueryData: false,
       stackFrameVariables: false,
     },
+    // Drizzle writes the values of a failed query, like a session token,
+    // into its error message. These two cut them off (lib/sentry-filters.ts).
+    beforeSend,
+    beforeBreadcrumb,
   });
 }
