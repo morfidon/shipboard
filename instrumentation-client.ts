@@ -13,6 +13,13 @@ if (process.env.NODE_ENV === "production") {
     tunnel: true,
     // Keep every trace. A busy app keeps a share, like 0.1 for 10 percent.
     tracesSampleRate: 1,
+    // By default, Sentry also collects the IP address of every visitor and
+    // the query of each page address, the part after "?". We keep only what
+    // we need to find a bug.
+    dataCollection: {
+      userInfo: false,
+      urlQueryParams: false,
+    },
   });
 }
 
