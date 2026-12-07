@@ -23,7 +23,13 @@ const test = base.extend<{ setPercent: (percent: number) => Promise<void> }>({
 async function dashboardHtml(request: APIRequestContext) {
   const response = await request.get("/dashboard");
   expect(response.ok()).toBe(true);
-  return response.text();
+  // Without a session there's no card either: the sign-in page, or a
+  // dashboard with nobody signed in. So make sure it's really the
+  // dashboard, and that someone is signed in.
+  expect(new URL(response.url()).pathname).toBe("/dashboard");
+  const html = await response.text();
+  expect(html).toContain("Sign out");
+  return html;
 }
 
 test.describe("the My issues card", () => {
