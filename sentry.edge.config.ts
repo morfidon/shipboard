@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
+import { beforeBreadcrumb, beforeSend } from "./lib/sentry-filters";
 
 // Sentry for the Edge runtime. None of our code runs there today, but
 // Next.js builds our instrumentation for it too, so it's ready if a route
@@ -13,9 +14,14 @@ if (process.env.NODE_ENV === "production") {
     dataCollection: {
       userInfo: false,
       cookies: false,
+      httpHeaders: {
+        request: { deny: ["forwarded", "-ip", "remote-", "via", "-user"] },
+      },
       httpBodies: [],
       urlQueryParams: false,
       databaseQueryData: false,
     },
+    beforeSend,
+    beforeBreadcrumb,
   });
 }
