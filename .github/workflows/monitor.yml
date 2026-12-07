@@ -1,0 +1,90 @@
+name: Monitor
+
+# A robot visitor for our live app: our smoke test and the @smoke browser
+# tests, against production. They never sign in and never write anything.
+on:
+  # Once an hour, at 17 past. Each run costs runner minutes and wakes our
+  # database, and the start of an hour is the busiest time on GitHub.
+  schedule:
+    - cron: "17 * * * *"
+  # Right after a deployment: Vercel sends GitHub this event when one is done.
+  repository_dispatch:
+    types: [vercel.deployment.success]
+  # By hand, from the Actions tab or with gh workflow run.
+  workflow_dispatch:
+    inputs:
+      address:
+        description: Another address to check. Leave it empty for our live app.
+        required: false
+  # A pull request that changes this file runs it once, without the alert.
+  pull_request:
+    paths:
+      - .github/workflows/monitor.yml
+
+permissions:
+  contents: read
+  # The alert is an issue.
+  issues: write
+
+# One check at a time. A new one waits for the one that's running.
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+# Our live app. Change it to your own Vercel address.
+env:
+  SITE: ${{ inputs.address || 'https://shipboard-ndjh.vercel.app' }}
+
+jobs:
+  check:
+    # Vercel sends its event for every preview too. Previews are behind
+    # Vercel's login, so we watch production only.
+    if: github.event_name != 'repository_dispatch' || github.event.client_payload.environment == 'production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm smoke "$SITE"
+      # The browser tests run even when the smoke test failed: they show
+      # what a visitor would see.
+      - run: pnpm exec playwright install --with-deps chromium
+        if: ${{ !cancelled() }}
+      - run: pnpm test:smoke "$SITE"
+        if: ${{ !cancelled() }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: smoke-report-${{ github.run_attempt }}
+          path: playwright-report/
+          retention-days: 14
+
+      # A person must see it. One issue while the checks fail, assigned to
+      # the owner of the repository, so GitHub notifies them even if they
+      # don't watch it. The first run that passes again closes it.
+      - name: Open an issue
+        if: ${{ failure() && github.event_name != 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open=$(gh issue list --state open --json number,title \
+            --jq 'map(select(.title == "The live app failed its checks")) | .[0].number // empty')
+          if [ -z "$open" ]; then
+            gh issue create --title "The live app failed its checks" --assignee "$OWNER" \
+              --body "The checks of $SITE failed: $RUN
+
+          This issue closes by itself when the checks pass again."
+          fi
+      - name: Close the issue
+        if: ${{ success() && github.event_name != 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open=$(gh issue list --state open --json number,title \
+            --jq 'map(select(.title == "The live app failed its checks")) | .[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue close "$open" --comment "The checks of $SITE passed again: $RUN"
+          fi
