@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/current-user";
 import {
   getIssue,
   getIssues,
+  getMyIssues,
   getPendingInvitations,
   getProject,
   getProjects,
@@ -369,5 +370,77 @@ describe("getIssue", () => {
     });
 
     expect(await getIssue(archived.id)).toBeUndefined();
+  });
+});
+
+describe("getMyIssues", () => {
+  it("lists only my open issues, and only in my team", async () => {
+    // The mocked person signed in is "maya".
+    const maya = await createUser({ id: "maya", name: "Maya Chen" });
+    const lena = await createUser({ name: "Lena Fischer" });
+    const website = await ourProject({ name: "Website relaunch" });
+    const theirs = await createProject({ name: "Customer portal" });
+    const mine = { projectId: website.id, assigneeId: maya.id };
+    await createIssue({ ...mine, title: "Add a contact form" });
+    await createIssue({
+      ...mine,
+      title: "Fix the mobile menu",
+      status: "in_progress",
+    });
+    await createIssue({ ...mine, title: "Add a 404 page", status: "done" });
+    await createIssue({ ...mine, title: "Old idea", archivedAt: new Date() });
+    await createIssue({
+      projectId: website.id,
+      assigneeId: lena.id,
+      title: "Pick a font",
+    });
+    await createIssue({
+      projectId: theirs.id,
+      assigneeId: maya.id,
+      title: "Add invoice downloads",
+    });
+
+    const issues = await getMyIssues();
+
+    // Sorted, because the order isn't what this test is about.
+    expect(issues.sort((a, b) => a.title.localeCompare(b.title))).toEqual([
+      {
+        id: expect.any(String),
+        projectId: website.id,
+        project: "Website relaunch",
+        title: "Add a contact form",
+        status: "todo",
+      },
+      {
+        id: expect.any(String),
+        projectId: website.id,
+        project: "Website relaunch",
+        title: "Fix the mobile menu",
+        status: "in_progress",
+      },
+    ]);
+  });
+
+  it("shows at most 5, the latest change first", async () => {
+    const maya = await createUser({ id: "maya", name: "Maya Chen" });
+    const project = await ourProject();
+    for (let day = 1; day <= 7; day++) {
+      await createIssue({
+        projectId: project.id,
+        assigneeId: maya.id,
+        title: `Changed on day ${day}`,
+        updatedAt: new Date(`2026-12-0${day}`),
+      });
+    }
+
+    const issues = await getMyIssues();
+
+    expect(issues.map((i) => i.title)).toEqual([
+      "Changed on day 7",
+      "Changed on day 6",
+      "Changed on day 5",
+      "Changed on day 4",
+      "Changed on day 3",
+    ]);
   });
 });

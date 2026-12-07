@@ -1,6 +1,7 @@
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   index,
   integer,
   pgEnum,
@@ -301,3 +302,17 @@ export const rateLimit = pgTable("rate_limit", {
   count: integer("count").notNull(),
   resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
 });
+
+// Our feature flags, one row per flag. percent says how many people get the
+// feature: 0 is nobody, 100 is everybody. The app reads the row on every
+// request, so changing it needs no deploy.
+export const featureFlag = pgTable(
+  "feature_flag",
+  {
+    key: text("key").primaryKey(),
+    percent: integer("percent").notNull().default(0),
+  },
+  (table) => [
+    check("feature_flag_percent_check", sql`${table.percent} between 0 and 100`),
+  ],
+);

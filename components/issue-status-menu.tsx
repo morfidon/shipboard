@@ -1,6 +1,7 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
+import { statusLabels, statusVariants } from "@/components/status-badge";
 import { badgeVariants } from "@/components/ui/badge";
 import {
   DropdownMenu,
@@ -13,27 +14,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { archiveIssueAction, updateIssueStatusAction } from "@/lib/actions";
 import type { IssueStatus } from "@/lib/data";
-
-const statusLabels = {
-  todo: "To do",
-  in_progress: "In progress",
-  done: "Done",
-};
-
-const statusVariants = {
-  todo: "outline",
-  in_progress: "default",
-  done: "secondary",
-} as const;
-
-// For someone who may look but not change: the badge alone, no menu.
-export function StatusBadge({ status }: { status: IssueStatus }) {
-  return (
-    <span className={badgeVariants({ variant: statusVariants[status] })}>
-      {statusLabels[status]}
-    </span>
-  );
-}
 
 export function IssueStatusMenu({
   issueId,
