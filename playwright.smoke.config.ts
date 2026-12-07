@@ -16,12 +16,12 @@ export default defineConfig({
   testDir: "./e2e",
   // Only the smoke tests. The others sign in as our seeded people.
   grep: /@smoke/,
-  // A live app can drop one request: one more try, with a trace of it.
-  retries: 1,
+  // No retries: a check that fails once in a while is a problem to find,
+  // not to hide. Each failed test keeps its trace instead.
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL,
-    trace: "on-first-retry",
+    trace: "retain-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 });
