@@ -33,6 +33,14 @@ export function SignInForm() {
         </p>
       )}
       <SubmitButton label="Sign in" pendingLabel="Signing in…" />
+      <button
+        type="button"
+        onClick={() => {
+          throw new Error("Sentry Test Error");
+        }}
+      >
+        Break the world
+      </button>
     </form>
   );
 }
