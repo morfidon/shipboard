@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { MyIssues } from "@/components/my-issues";
 import {
   ProjectStatsList,
   ProjectStatsSkeleton,
@@ -17,6 +18,10 @@ export default function DashboardPage() {
           <ProjectStatsList />
         </Suspense>
       </div>
+      {/* Behind a flag: most people get nothing here, so no skeleton. */}
+      <Suspense fallback={null}>
+        <MyIssues />
+      </Suspense>
     </div>
   );
 }

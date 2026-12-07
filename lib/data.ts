@@ -7,6 +7,7 @@ import {
   gt,
   inArray,
   isNull,
+  ne,
   sql,
   type SQL,
 } from "drizzle-orm";
@@ -394,6 +395,41 @@ export async function getIssues(
   }
 
   return { items, total, page };
+}
+
+export type MyIssue = {
+  id: string;
+  projectId: string;
+  project: string;
+  title: string;
+  status: IssueStatus;
+};
+
+// The open issues assigned to the person signed in, in their team's
+// projects: the latest change first, at most 5.
+export async function getMyIssues(): Promise<MyIssue[]> {
+  const { id, organizationId } = await getCurrentUser();
+
+  return db
+    .select({
+      id: issue.id,
+      projectId: issue.projectId,
+      project: project.name,
+      title: issue.title,
+      status: issue.status,
+    })
+    .from(issue)
+    .innerJoin(project, eq(issue.projectId, project.id))
+    .where(
+      and(
+        eq(issue.assigneeId, id),
+        eq(project.organizationId, organizationId),
+        isNull(issue.archivedAt),
+        ne(issue.status, "done"),
+      ),
+    )
+    .orderBy(desc(issue.updatedAt), desc(issue.id))
+    .limit(5);
 }
 
 // Writes ask who is asking, check that their role may do it, and touch

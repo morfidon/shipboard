@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { IssueStatusMenu, StatusBadge } from "@/components/issue-status-menu";
+import { IssueStatusMenu } from "@/components/issue-status-menu";
+import { StatusBadge } from "@/components/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Issue } from "@/lib/data";
 import type { IssueAction } from "@/lib/permissions";
