@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const isDev = process.env.NODE_ENV === "development";
 
@@ -70,4 +71,15 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  // Which Sentry project gets our source maps and releases. On Vercel, the
+  // Sentry integration set all three. Without a token, nothing is uploaded.
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  // Print what the build uploads only in CI: Vercel and GitHub set CI.
+  silent: !process.env.CI,
+  // Otherwise every build, our CI tests too, sends data about the plugin
+  // itself to Sentry.
+  telemetry: false,
+});

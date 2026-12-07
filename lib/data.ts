@@ -1,4 +1,5 @@
 import "server-only";
+import * as Sentry from "@sentry/nextjs";
 import {
   and,
   count,
@@ -367,9 +368,25 @@ export async function getUsers(): Promise<Person[]> {
     .orderBy(user.name);
 }
 
+// A span of our own in every trace: how long one page of issues takes to
+// read, and which page it was. Its two queries show up inside it.
 export async function getIssues(
   projectId: string,
-  { statuses, assigneeId, page = 1, sort }: IssueFilters = {},
+  filters: IssueFilters = {},
+): Promise<{ items: Issue[]; total: number; page: number }> {
+  return Sentry.startSpan(
+    {
+      name: "getIssues",
+      op: "function",
+      attributes: { "issues.page": filters.page ?? 1 },
+    },
+    () => readIssues(projectId, filters),
+  );
+}
+
+async function readIssues(
+  projectId: string,
+  { statuses, assigneeId, page = 1, sort }: IssueFilters,
 ): Promise<{ items: Issue[]; total: number; page: number }> {
   const { organizationId } = await getCurrentUser();
 

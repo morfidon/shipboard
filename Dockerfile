@@ -13,14 +13,15 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 # Stage 2: the build. The build writes the app's address into the sitemap
-# and the social previews, and the storage's address into our Content
-# Security Policy, so it needs both now:
+# and the social previews, the storage's address into our Content Security
+# Policy, and the Sentry DSN into our JavaScript, so it needs them now:
 #   docker build --build-arg BETTER_AUTH_URL=http://localhost:3000 --build-arg S3_ENDPOINT=... .
 FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ARG BETTER_AUTH_URL
 ARG S3_ENDPOINT
+ARG NEXT_PUBLIC_SENTRY_DSN
 RUN pnpm build
 
 # Stage 3: our migrations, for deploy/compose.yaml to run before the app
