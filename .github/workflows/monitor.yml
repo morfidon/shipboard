@@ -5,6 +5,8 @@ name: Monitor
 on:
   # Once an hour, at 17 past. Each run costs runner minutes and wakes our
   # database, and the start of an hour is the busiest time on GitHub.
+  # GitHub may start a scheduled run late, or skip it: a safety net, not a
+  # promise.
   schedule:
     - cron: "17 * * * *"
   # Right after a deployment. Vercel writes a status on every commit it
@@ -17,7 +19,7 @@ on:
       address:
         description: Another address to check. Leave it empty for our live app.
         required: false
-  # A pull request that changes this file runs it once, without the alert.
+  # A pull request that changes this file runs it too, without the alert.
   pull_request:
     paths:
       - .github/workflows/monitor.yml
@@ -65,7 +67,8 @@ jobs:
 
       # A person must see it. One issue while the checks fail, assigned to
       # the owner of the repository, so GitHub notifies them even if they
-      # don't watch it. The first run that passes again closes it.
+      # don't watch it. The first check of our own address that passes
+      # again closes it. gh lists 30 issues unless we ask for more.
       - name: Open an issue
         if: ${{ failure() && github.event_name != 'pull_request' }}
         env:
@@ -73,7 +76,7 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          open=$(gh issue list --state open --json number,title \
+          open=$(gh issue list --state open --limit 1000 --json number,title \
             --jq 'map(select(.title == "The live app failed its checks")) | .[0].number // empty')
           if [ -z "$open" ]; then
             gh issue create --title "The live app failed its checks" --assignee "$OWNER" \
@@ -82,12 +85,12 @@ jobs:
           This issue closes by itself when the checks pass again."
           fi
       - name: Close the issue
-        if: ${{ success() && github.event_name != 'pull_request' }}
+        if: ${{ success() && github.event_name != 'pull_request' && !inputs.address }}
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          open=$(gh issue list --state open --json number,title \
+          open=$(gh issue list --state open --limit 1000 --json number,title \
             --jq 'map(select(.title == "The live app failed its checks")) | .[0].number // empty')
           if [ -n "$open" ]; then
             gh issue close "$open" --comment "The checks of $SITE passed again: $RUN"
